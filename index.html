@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON File Viewer & Converter</title>
+    <style>
+        :root {
+            --word-blue: #2b579a;
+            --bg-gray: #f3f2f1;
+            --border-color: #d1d1d1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-gray);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .page-container {
+            width: 100%;
+            max-width: 850px; /* Larghezza simile a un foglio A4 */
+            background: white;
+            padding: 50px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: var(--word-blue);
+            font-weight: 300;
+            border-bottom: 2px solid var(--word-blue);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .controls {
+            margin: 20px 0;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px dashed #bbb;
+            text-align: center;
+        }
+
+        input[type="file"] {
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-download {
+            background-color: #217346;
+            color: white;
+            display: none; /* Nascosto finché non carichi un file */
+            margin-top: 10px;
+        }
+
+        .btn-download:hover { background-color: #154c2e; }
+
+        #output {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #333;
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #eee;
+        }
+
+        /* Colori per rendere il JSON leggibile */
+        .key { color: #a31515; font-weight: bold; }
+        .string { color: #0451a5; }
+        .number { color: #098658; }
+        .boolean { color: #0000ff; }
+
+        .error {
+            color: red;
+            font-weight: bold;
+            display: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-container">
+        <h1>Visualizzatore Documenti JSON</h1>
+        
+        <div class="controls">
+            <p>Seleziona un file JSON dal tuo computer:</p>
+            <input type="file" id="fileInput" accept=".json">
+            <div id="errorMsg" class="error">Errore: Il file selezionato non è un JSON valido.</div>
+            <br>
+            <button id="downloadBtn" class="btn btn-download" onclick="downloadFile()">Scarica come Testo (.txt)</button>
+        </div>
+
+        <div id="output">
+            <p style="color: #888; font-style: italic;">Il contenuto del file apparirà qui dopo il caricamento...</p>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const output = document.getElementById('output');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const errorMsg = document.getElementById('errorMsg');
+        let formattedText = "";
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                try {
+                    const jsonObject = JSON.parse(content);
+                    formattedText = JSON.stringify(jsonObject, null, 4);
+                    
+                    // Mostra a video con colori
+                    output.innerHTML = syntaxHighlight(formattedText);
+                    
+                    // Gestione bottoni ed errori
+                    downloadBtn.style.display = 'inline-block';
+                    errorMsg.style.display = 'none';
+                } catch (err) {
+                    output.innerHTML = "";
+                    errorMsg.style.display = 'block';
+                    downloadBtn.style.display = 'none';
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function syntaxHighlight(json) {
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, function (match) {
+                var cls = 'number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'key';
+                    } else {
+                        cls = 'string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'boolean';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        function downloadFile() {
+            const blob = new Blob([formattedText], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "json_convertito.txt";
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+    </script>
+
+</body>
+</html>
